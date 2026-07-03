@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>REDress AI - 小红书 AI Native 穿搭灵感生成器</title>
+  <meta name="description" content="赵云龙的 AI Native 体验设计实习投递 Demo：输入穿搭需求，生成可编辑穿搭方案。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23ff2442'/%3E%3Ctext x='32' y='38' text-anchor='middle' font-size='18' font-family='Arial' font-weight='700' fill='white'%3ER%3C/text%3E%3C/svg%3E">
+  <style>
+    :root {
+      --red: #ff2442;
+      --ink: #1f2329;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --soft: #fff1f4;
+      --bg: #f7f8fa;
+      --green: #16a34a;
+      --blue: #2563eb;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      letter-spacing: 0;
+    }
+
+    button, textarea, input { font: inherit; }
+
+    .shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 320px minmax(0, 1fr);
+      gap: 22px;
+      padding: 22px;
+      max-width: 1220px;
+      margin: 0 auto;
+    }
+
+    .panel, .phone, .board {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    .panel {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: var(--red);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+    }
+
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: 22px; line-height: 1.25; }
+    .sub { color: var(--muted); font-size: 13px; line-height: 1.6; }
+
+    label {
+      display: block;
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 118px;
+      resize: vertical;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 13px;
+      color: var(--ink);
+      outline: none;
+      line-height: 1.55;
+    }
+
+    textarea:focus, input:focus {
+      border-color: var(--red);
+      box-shadow: 0 0 0 3px rgba(255, 36, 66, .12);
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 8px 11px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .chip.active {
+      background: var(--soft);
+      border-color: #ffd0d8;
+      color: var(--red);
+      font-weight: 700;
+    }
+
+    .primary {
+      border: 0;
+      background: var(--red);
+      color: #fff;
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-weight: 800;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .primary:active { transform: translateY(1px); }
+
+    .hint {
+      background: var(--soft);
+      color: var(--red);
+      border-radius: 8px;
+      padding: 11px 12px;
+      font-size: 12px;
+      line-height: 1.55;
+      font-weight: 700;
+    }
+
+    .stage {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      align-items: flex-start;
+    }
+
+    .topbar h2 { font-size: 24px; }
+    .tags {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .tag {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 6px 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      gap: 18px;
+      min-height: 560px;
+    }
+
+    .phone {
+      padding: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .device {
+      width: 238px;
+      height: 470px;
+      border: 10px solid #111827;
+      border-radius: 34px;
+      padding: 24px 15px 16px;
+      position: relative;
+      background: #fff;
+      overflow: hidden;
+    }
+
+    .notch {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      width: 70px;
+      height: 15px;
+      transform: translateX(-50%);
+      border-radius: 999px;
+      background: #111827;
+    }
+
+    .app-title {
+      text-align: center;
+      color: var(--red);
+      font-weight: 900;
+      margin: 4px 0 16px;
+    }
+
+    .prompt-card, .mini-card {
+      border-radius: 8px;
+      padding: 12px;
+      line-height: 1.45;
+      font-size: 12px;
+    }
+
+    .prompt-card {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      min-height: 86px;
+    }
+
+    .mini-card {
+      background: var(--soft);
+      margin-top: 12px;
+    }
+
+    .mini-card strong { color: var(--red); display: block; margin-bottom: 4px; }
+
+    .board {
+      padding: 20px;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .step {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      min-height: 78px;
+      background: #fff;
+    }
+
+    .step b { color: var(--red); display: block; margin-bottom: 5px; font-size: 13px; }
+    .step span { color: var(--muted); font-size: 12px; line-height: 1.45; }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .look {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .look-visual {
+      height: 128px;
+      background:
+        radial-gradient(circle at 25% 35%, rgba(255, 36, 66, .18), transparent 32%),
+        linear-gradient(135deg, #fff6f8, #eef6ff);
+      padding: 16px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      align-items: end;
+      gap: 10px;
+    }
+
+    .item {
+      border-radius: 8px 8px 3px 3px;
+      background: #fff;
+      border: 1px solid rgba(31, 35, 41, .08);
+      box-shadow: 0 8px 22px rgba(31, 35, 41, .08);
+    }
+
+    .item.top { height: 86px; background: var(--tone-a); }
+    .item.bottom { height: 108px; background: var(--tone-b); }
+    .item.shoes { height: 44px; border-radius: 999px 999px 8px 8px; background: var(--tone-c); }
+
+    .look-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .look h3 { font-size: 16px; }
+    .meta { color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .reason { font-size: 13px; line-height: 1.6; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .actions button {
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 999px;
+      padding: 7px 9px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .publish {
+      border-top: 1px solid var(--line);
+      padding-top: 14px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .copy {
+      background: var(--bg);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .outline {
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 8px;
+      padding: 10px 14px;
+      cursor: pointer;
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .notice {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    @media (max-width: 900px) {
+      .shell, .workspace {
+        grid-template-columns: 1fr;
+      }
+      .cards, .flow {
+        grid-template-columns: 1fr;
+      }
+      .topbar {
+        flex-direction: column;
+      }
+      .tags {
+        justify-content: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <aside class="panel">
+      <div class="brand">
+        <div class="logo">RED</div>
+        <div>
+          <h1>REDress AI</h1>
+          <p class="sub">小红书 AI Native 穿搭灵感生成器</p>
+        </div>
+      </div>
+
+      <section>
+        <label for="prompt">输入你的穿搭需求</label>
+        <textarea id="prompt">周末去上海看展，想要干净松弛的法式感，预算 800 内，适合小个子。</textarea>
+      </section>
+
+      <section>
+        <label>快速约束</label>
+        <div class="chips" id="chips">
+          <button class="chip active" type="button">看展</button>
+          <button class="chip active" type="button">法式松弛</button>
+          <button class="chip" type="button">通勤</button>
+          <button class="chip active" type="button">显高</button>
+          <button class="chip" type="button">预算友好</button>
+          <button class="chip" type="button">可拍照</button>
+        </div>
+      </section>
+
+      <button class="primary" id="generate" type="button">生成穿搭方案</button>
+
+      <p class="hint">这是赵云龙的个人概念 Demo，非小红书官方产品。页面不调用外部 API，重点展示 Prompt-to-UI 的体验逻辑。</p>
+      <p class="notice">Demo 目标：把一句模糊穿搭需求拆成场景、风格、约束，再生成可编辑的方案卡片和笔记预览。</p>
+    </aside>
+
+    <section class="stage">
+      <div class="topbar">
+        <div>
+          <h2>从自然语言到可编辑穿搭卡片</h2>
+          <p class="sub">输入想法后，界面会模拟 AI 拆解意图、生成方案、提供下一轮编辑按钮。</p>
+        </div>
+        <div class="tags">
+          <span class="tag">AI Native</span>
+          <span class="tag">Prompt-to-UI</span>
+          <span class="tag">Demo</span>
+          <span class="tag">Figma taste</span>
+        </div>
+      </div>
+
+      <div class="workspace">
+        <div class="phone">
+          <div class="device">
+            <div class="notch"></div>
+            <div class="app-title">REDress AI</div>
+            <div class="prompt-card" id="phonePrompt"></div>
+            <div id="phoneCards"></div>
+          </div>
+        </div>
+
+        <div class="board">
+          <div class="flow">
+            <div class="step"><b>1 意图拆解</b><span id="intent">场景、风格、预算、身材诉求</span></div>
+            <div class="step"><b>2 方案生成</b><span>输出 3 套穿搭卡片，保留搭配理由</span></div>
+            <div class="step"><b>3 用户编辑</b><span>支持更日常、更显高、替换单品等追问</span></div>
+            <div class="step"><b>4 发布预览</b><span>生成小红书笔记标题和正文草稿</span></div>
+          </div>
+
+          <div class="cards" id="cards"></div>
+
+          <div class="publish">
+            <div class="copy" id="copy"></div>
+            <button class="outline" id="regen" type="button">换一组方案</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const promptInput = document.querySelector("#prompt");
+    const cardsEl = document.querySelector("#cards");
+    const phonePrompt = document.querySelector("#phonePrompt");
+    const phoneCards = document.querySelector("#phoneCards");
+    const copyEl = document.querySelector("#copy");
+    const intentEl = document.querySelector("#intent");
+    const chips = [...document.querySelectorAll(".chip")];
+
+    const palettes = [
+      ["#fff7ed", "#dbeafe", "#7c2d12"],
+      ["#fef2f2", "#e0f2fe", "#991b1b"],
+      ["#f5f5f4", "#fee2e2", "#1f2937"],
+      ["#ecfdf5", "#fef3c7", "#374151"],
+      ["#fdf2f8", "#e5e7eb", "#be123c"]
+    ];
+
+    const baseLooks = [
+      {
+        title: "奶油针织 + 直筒牛仔",
+        meta: "法式松弛 / 看展 / 预算友好",
+        reason: "奶油色提升干净感，直筒牛仔弱化腿型压力，玛丽珍鞋保留轻复古气质。",
+        items: "上装：奶油针织；下装：直筒牛仔；鞋包：玛丽珍 + 红色小包"
+      },
+      {
+        title: "短风衣 + 半裙",
+        meta: "显高 / 通勤可用 / 拍照自然",
+        reason: "短外套提高腰线，半裙增加柔和感，棕色乐福鞋让整体更稳重。",
+        items: "上装：短风衣；下装：A 字半裙；鞋包：棕色乐福鞋"
+      },
+      {
+        title: "白衬衫 + 背心裙",
+        meta: "学院感 / 小个子友好 / 层次清楚",
+        reason: "白衬衫保证清爽，背心裙形成纵向线条，红色配饰提供小红书封面记忆点。",
+        items: "上装：白衬衫；外搭：背心裙；配饰：红色小包"
+      }
+    ];
+
+    function activeTags() {
+      return chips.filter(c => c.classList.contains("active")).map(c => c.textContent.trim());
+    }
+
+    function summarizeIntent(text) {
+      const tags = activeTags();
+      const scene = tags.includes("看展") || text.includes("看展") ? "看展" : text.includes("通勤") ? "通勤" : "日常出门";
+      const style = tags.includes("法式松弛") || text.includes("法式") ? "法式松弛" : text.includes("通勤") ? "干净通勤" : "轻松自然";
+      const budget = text.match(/预算\s*([0-9]+)|([0-9]+)\s*内/);
+      const budgetText = budget ? `${budget[1] || budget[2]} 元内` : "预算可控";
+      const body = tags.includes("显高") || text.includes("小个子") || text.includes("显高") ? "显高 / 小个子友好" : "舒适合身";
+      return { scene, style, budgetText, body };
+    }
+
+    function render() {
+      const text = promptInput.value.trim() || "想要一套适合今天出门的穿搭。";
+      const intent = summarizeIntent(text);
+      phonePrompt.textContent = text;
+      intentEl.textContent = `场景：${intent.scene}；风格：${intent.style}；约束：${intent.budgetText}；诉求：${intent.body}`;
+
+      cardsEl.innerHTML = "";
+      phoneCards.innerHTML = "";
+      baseLooks.forEach((look, index) => {
+        const palette = palettes[index % palettes.length];
+        const card = document.createElement("article");
+        card.className = "look";
+        card.innerHTML = `
+          <div class="look-visual" style="--tone-a:${palette[0]};--tone-b:${palette[1]};--tone-c:${palette[2]}">
+            <div class="item top"></div>
+            <div class="item bottom"></div>
+            <div class="item shoes"></div>
+          </div>
+          <div class="look-body">
+            <h3>方案 0${index + 1}｜${look.title}</h3>
+            <p class="meta">${look.meta} · ${intent.budgetText}</p>
+            <p class="reason">${look.reason}</p>
+            <p class="meta">${look.items}</p>
+            <div class="actions">
+              <button type="button">更日常</button>
+              <button type="button">更显高</button>
+              <button type="button">替换单品</button>
+            </div>
+          </div>`;
+        cardsEl.appendChild(card);
+
+        if (index < 3) {
+          const mini = document.createElement("div");
+          mini.className = "mini-card";
+          mini.innerHTML = `<strong>方案 0${index + 1}</strong>${look.title}`;
+          phoneCards.appendChild(mini);
+        }
+      });
+
+      copyEl.innerHTML = `<b>笔记预览：</b>周末${intent.scene}这样穿，${intent.style}又不费力。<br>这组方案优先照顾${intent.body}和${intent.budgetText}，每套都保留可替换单品，方便继续编辑。`;
+    }
+
+    chips.forEach(chip => chip.addEventListener("click", () => {
+      chip.classList.toggle("active");
+      render();
+    }));
+    document.querySelector("#generate").addEventListener("click", render);
+    document.querySelector("#regen").addEventListener("click", () => {
+      baseLooks.push(baseLooks.shift());
+      render();
+    });
+    promptInput.addEventListener("input", render);
+    render();
+  </script>
+</body>
+</html>
